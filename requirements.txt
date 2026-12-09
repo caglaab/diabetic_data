@@ -1,0 +1,16 @@
+pandas 
+numpy 
+matplotlib 
+seaborn
+missingno
+joblib
+scikit-learn
+matplotlib
+scipy
+imbalanced-learn
+CTGAN
+torch
+xgboost,
+optuna, 
+scipy
+pyarrow
