@@ -89,6 +89,7 @@ Hedef değişkenin sınıf dağılımı:
 │   ├── 2_train_test_split.ipynb
 │   ├── 3_sentetik_data.ipynb
 │   └── 3b_ctgan_colab.ipynb
+|   ├── 4_perceptron_gbdt.ipynb
 │
 ├── reports/
 │   ├── figures/
@@ -525,7 +526,37 @@ Tekrarlanabilirlik için rastgelelik içeren işlemlerde `random_state=15` kulla
 
 
 
+####STUDENT2
+## 9. Model Geliştirme ve Hiperparametre Optimizasyonu
 
+Model geliştirme işlemleri `4_perceptron_gbdt.ipynb` notebook'unda gerçekleştirilmiştir.
+
+### Kullanılan Modeller
+
+- **Perceptron:** Klasik doğrusal sınıflandırma modeli olarak kullanılmış, öğrenme oranı karşılaştırmaları yapılmıştır.
+- **XGBoost (GBDT):** Ağaç tabanlı sınıflandırma modeli olarak kullanılmıştır. Varsayılan ve optimize edilmiş modeller karşılaştırılmıştır.
+
+### Deney Senaryoları
+
+Modeller üç farklı eğitim senaryosunda değerlendirilmiştir:
+
+| Senaryo | Eğitim Verisi |
+|---|---|
+| A | Gerçek veri |
+| B | Gerçek + SMOTENC |
+| C | Gerçek + CTGAN |
+
+Tüm modeller aynı gerçek test kümesi üzerinde değerlendirilmiştir.
+
+### Hiperparametre Optimizasyonu
+
+XGBoost hiperparametreleri Optuna kullanılarak 3-fold Stratified Cross Validation ile optimize edilmiştir. Optimizasyon gerçek eğitim verisi (Senaryo A) üzerinde gerçekleştirilmiş, bulunan parametreler B ve C senaryolarında da kullanılmıştır.
+
+### Değerlendirme ve Çıktılar
+
+Modeller Macro-F1, Weighted-F1, ROC-AUC (OvR), PR-AUC ve azınlık sınıfı (`<30`) F1 metrikleriyle karşılaştırılmıştır.
+
+Sonuçlar ve model çıktıları `reports/` klasörüne kaydedilmiştir. Bu klasörde model karşılaştırma sonuçları, Optuna sonuçları, tahmin dosyaları ve XGBoost feature importance çıktısı bulunmaktadır.
 
 ## Kaynak
 
