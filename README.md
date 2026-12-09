@@ -524,39 +524,109 @@ Tekrarlanabilirlik için rastgelelik içeren işlemlerde `random_state=15` kulla
 
 ---
 
+###student2
 
-
-####STUDENT2
 ## 9. Model Geliştirme ve Hiperparametre Optimizasyonu
 
 Model geliştirme işlemleri `4_perceptron_gbdt.ipynb` notebook'unda gerçekleştirilmiştir.
 
-### Kullanılan Modeller
+### 9.1. Kullanılan Modeller
 
-- **Perceptron:** Klasik doğrusal sınıflandırma modeli olarak kullanılmış, öğrenme oranı karşılaştırmaları yapılmıştır.
-- **XGBoost (GBDT):** Ağaç tabanlı sınıflandırma modeli olarak kullanılmıştır. Varsayılan ve optimize edilmiş modeller karşılaştırılmıştır.
+- **Perceptron:** Baseline doğrusal sınıflandırma modeli olarak kullanılmıştır. Farklı öğrenme oranları (`eta0`) karşılaştırılmış ve nihai model için `eta0=0.01` seçilmiştir.
+- **XGBoost (GBDT):** Ağaç tabanlı sınıflandırma modeli olarak kullanılmıştır. Varsayılan ve Optuna ile optimize edilmiş modeller karşılaştırılmıştır.
+- **Dummy Classifier:** Modellerin performansını karşılaştırmak için baseline referansı olarak kullanılmıştır.
 
-### Deney Senaryoları
+### 9.2. Deney Senaryoları
 
 Modeller üç farklı eğitim senaryosunda değerlendirilmiştir:
 
 | Senaryo | Eğitim Verisi |
 |---|---|
-| A | Gerçek veri |
+| A | Gerçek eğitim verisi |
 | B | Gerçek + SMOTENC |
 | C | Gerçek + CTGAN |
 
 Tüm modeller aynı gerçek test kümesi üzerinde değerlendirilmiştir.
 
-### Hiperparametre Optimizasyonu
+### 9.3. Hiperparametre Optimizasyonu
 
-XGBoost hiperparametreleri Optuna kullanılarak 3-fold Stratified Cross Validation ile optimize edilmiştir. Optimizasyon gerçek eğitim verisi (Senaryo A) üzerinde gerçekleştirilmiş, bulunan parametreler B ve C senaryolarında da kullanılmıştır.
+XGBoost hiperparametreleri Optuna kullanılarak optimize edilmiştir.
 
-### Değerlendirme ve Çıktılar
+- Optimizasyon denemesi: 60
+- Cross-validation: Stratified 3-Fold
+- Optimizasyon hedefi: Ortalama Macro-F1
+- Optimizasyon verisi: Gerçek eğitim verisi (Senaryo A)
 
-Modeller Macro-F1, Weighted-F1, ROC-AUC (OvR), PR-AUC ve azınlık sınıfı (`<30`) F1 metrikleriyle karşılaştırılmıştır.
+Bulunan en iyi parametreler B ve C senaryolarında da kullanılmıştır.
 
-Sonuçlar ve model çıktıları `reports/` klasörüne kaydedilmiştir. Bu klasörde model karşılaştırma sonuçları, Optuna sonuçları, tahmin dosyaları ve XGBoost feature importance çıktısı bulunmaktadır.
+**En iyi XGBoost parametreleri:**
+
+| Parametre | Değer |
+|---|---:|
+| n_estimators | 400 |
+| learning_rate | 0.0373 |
+| max_depth | 8 |
+| min_child_weight | 5 |
+| subsample | 0.9153 |
+| colsample_bytree | 0.6072 |
+| reg_lambda | 0.3527 |
+
+### 9.4. Perceptron Öğrenme Oranı Karşılaştırması
+
+Farklı `eta0` değerleri Stratified Cross-Validation ile karşılaştırılmıştır.
+
+| eta0 | Ortalama CV Macro-F1 | Std |
+|---:|---:|---:|
+| 0.0001 | 0.4279 | 0.0034 |
+| 0.001 | 0.4271 | 0.0043 |
+| 0.01 | 0.4279 | 0.0053 |
+| 0.1 | 0.4270 | 0.0040 |
+| 1.0 | 0.4019 | 0.0076 |
+
+İlk dört öğrenme oranının sonuçları birbirine yakın bulunmuştur. Nihai model için `eta0=0.01` seçilmiştir.
+
+### 9.5. Model Performansları
+
+Modeller Macro-F1, Weighted-F1, ROC-AUC (OvR), `<30` sınıfı PR-AUC ve F1 metrikleriyle değerlendirilmiştir.
+
+| Model | Senaryo | Macro-F1 | Weighted-F1 | ROC-AUC | PR-AUC (<30) | F1 (<30) |
+|---|---|---:|---:|---:|---:|---:|
+| Perceptron | A | 0.437 | 0.563 | 0.636 | 0.170 | 0.216 |
+| XGBoost | A | **0.439** | 0.541 | 0.648 | **0.177** | **0.228** |
+| Perceptron | B | 0.387 | 0.518 | 0.587 | 0.118 | 0.157 |
+| XGBoost | B | 0.414 | 0.537 | 0.617 | 0.115 | 0.151 |
+| Perceptron | C | 0.410 | 0.535 | 0.615 | 0.140 | 0.193 |
+| XGBoost | C | 0.431 | **0.554** | 0.641 | 0.139 | 0.164 |
+
+Varsayılan XGBoost sonuçları ayrıca değerlendirilmiş ve optimize edilmiş modelle karşılaştırılmıştır.
+
+| Model | Senaryo | Macro-F1 |
+|---|---|---:|
+| XGBoost (Default) | A | 0.427 |
+| XGBoost (Default) | B | 0.411 |
+| XGBoost (Default) | C | 0.431 |
+
+**Değerlendirme:**
+
+- En yüksek Macro-F1 değeri optimize edilmiş XGBoost modelinin A senaryosunda elde edilmiştir (0.439).
+- Perceptron A senaryosunda 0.437 Macro-F1 değerine ulaşmıştır.
+- Sentetik veri kullanılan B ve C senaryolarında modellerin performansı A senaryosuna göre farklılık göstermiştir.
+- Sentetik veri eklenmesinin bütün metriklerde iyileşme sağlamadığı görülmüştür.
+
+### 9.6. Kaydedilen Çıktılar
+
+Modelleme aşamasına ait sonuçlar `reports/` klasörüne kaydedilmiştir.
+
+| Dosya | Açıklama |
+|---|---|
+| `model_results_all.csv` | Tüm model ve senaryo sonuçları |
+| `xgboost_best_params.json` | Optuna tarafından bulunan en iyi XGBoost parametreleri |
+| `perceptron_lr_comparison.csv` | Perceptron öğrenme oranı karşılaştırması |
+| `xgboost_optuna_trials.csv` | Optuna denemelerinin sonuçları |
+| `predictions/` | Model tahminlerini içeren Parquet dosyaları |
+| `xgboost_feature_importance.csv` | XGBoost özellik önemleri |
+
+Model tahminleri altı dosyada saklanmıştır: Perceptron ve XGBoost modellerinin A, B ve C senaryolarındaki tahminleri.
 
 ## Kaynak
 
