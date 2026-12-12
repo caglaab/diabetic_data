@@ -596,7 +596,7 @@ Modeller Macro-F1, Weighted-F1, ROC-AUC (OvR), `<30` sınıfı PR-AUC ve F1 metr
 | Perceptron | B | 0.387 | 0.518 | 0.587 | 0.118 | 0.157 |
 | XGBoost | B | 0.414 | 0.537 | 0.617 | 0.115 | 0.151 |
 | Perceptron | C | 0.410 | 0.535 | 0.615 | 0.140 | 0.193 |
-| XGBoost | C | 0.431 | **0.554** | 0.641 | 0.139 | 0.164 |
+| XGBoost | C | 0.431 | 0.554 | 0.641 | 0.139 | 0.164 |
 
 Varsayılan XGBoost sonuçları ayrıca değerlendirilmiş ve optimize edilmiş modelle karşılaştırılmıştır.
 
