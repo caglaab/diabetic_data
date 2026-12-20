@@ -8,7 +8,7 @@ Bu proje, diyabet hastalarının hastaneye yeniden yatış durumlarını makine 
 
 Hedef değişken `readmitted` olup üç sınıftan oluşmaktadır:
 
-- `NO`: 30 gün içinde yeniden yatış yok.
+- `NO`: Kayıtlı yeniden yatış yok.
 - `<30`: 30 gün içinde yeniden yatış.
 - `>30`: 30 günden sonra yeniden yatış.
 
@@ -21,6 +21,9 @@ Hedef değişken `readmitted` olup üç sınıftan oluşmaktadır:
 - Imbalanced-learn
 - SDV (Synthetic Data Vault)
 - SciPy
+- XGBoost
+- PyTorch ve pytorch-tabnet
+- Optuna
 - Jupyter Notebook
 
 ## Proje Aşamaları
@@ -129,23 +132,32 @@ project/
 │   │
 │   └── processed/
 │       ├── diabetes_cleaned.csv
-│       ├── X_train_raw.parquet
-│       ├── X_test_raw.parquet
-│       ├── y_train.parquet
-│       ├── y_test.parquet
-│       ├── X_train_imputed.parquet
-│       ├── X_test_imputed.parquet
-│       ├── X_synth_smotenc.parquet
-│       └── y_synth_smotenc.parquet
+│       ├── X_train_sc.parquet, X_test_sc.parquet
+│       ├── y_train_enc.parquet, y_test_enc.parquet
+│       ├── X_synth_smotenc_sc.parquet, y_synth_smotenc_enc.parquet
+│       ├── X_synth_ctgan_sc.parquet, y_synth_ctgan_enc.parquet
+│       └── ara dosyalar (raw, imputed)
 │
 ├── notebooks/
 │   ├── 1_data_exploration.ipynb
 │   ├── 2_train_test_split.ipynb
-│   └── 3_synthetic_data.ipynb
+│   ├── 3_synthetic_data.ipynb
+│   ├── 4_perceptron_gbdt.ipynb
+│   ├── 5_tabnet.ipynb
+│   ├── 6_comparison_plots.ipynb
+│   ├── tabnet_data.py
+│   └── tabnet_search.py
+│
+├── models/
+│   └── tabnet/
 │
 ├── reports/
-│   └── figures/
+│   ├── figures/
+│   ├── predictions/
+│   ├── tables/
+│   └── tabnet_optuna/
 │
+├── requirements.txt
 └── README.md
 ```
 
@@ -154,9 +166,7 @@ project/
 Gerekli kütüphaneleri yüklemek için:
 
 ```bash
-pip install pandas numpy matplotlib seaborn scikit-learn
-pip install imbalanced-learn sdv scipy pyarrow missingno
-pip install category-encoders joblib
+pip install -r requirements.txt
 ```
 
 ## Çalıştırma
@@ -172,7 +182,7 @@ pip install category-encoders joblib
 
 Proje üç kişilik bir ekip tarafından yürütülmektedir. Veri hazırlama, veri kalitesi ve sentetik veri üretimi çalışmaları; model geliştirme ve model karşılaştırma çalışmalarından ayrı olarak ele alınmıştır.
 
-##student2
+## Student 2
 
 ## 9. Model Geliştirme ve Hiperparametre Optimizasyonu
 
@@ -182,7 +192,7 @@ Model geliştirme işlemleri `4_perceptron_gbdt.ipynb` notebook'unda gerçekleş
 
 - **Perceptron:** Baseline doğrusal sınıflandırma modeli olarak kullanılmıştır. Basit `Perceptron` sınıfı bu veride kararsız çalıştığı için ağırlıkların ortalamasını alan ve L2 düzenlileştirme kullanan `SGDClassifier(loss="perceptron")` tercih edilmiştir. Farklı öğrenme oranları (`eta0`) karşılaştırılmış ve nihai model için `eta0=0.01` seçilmiştir. Perceptron olasılık üretmediği için `decision_function` çıktısına softmax uygulanmıştır; bu değerler kalibre edilmiş olasılık değildir, sadece sıralama amaçlıdır.
 - **XGBoost (GBDT):** Ağaç tabanlı sınıflandırma modeli olarak kullanılmıştır. Varsayılan ve Optuna ile optimize edilmiş modeller karşılaştırılmıştır.
-- **Dummy Classifier:** Modellerin performansını karşılaştırmak için baseline referansı olarak kullanılmıştır (sınıf oranlarına göre tahmin).
+- **Dummy Classifier:** Modellerin performansını karşılaştırmak için baseline referansı olarak kullanılmıştır (her satıra en kalabalık sınıf olan `NO` tahminini verir).
 
 İki model de `balanced` sınıf/örnek ağırlığıyla eğitilmiştir. Girdi, `X_train_sc` / `X_test_sc` (104 kolon, nominal kolonlar one-hot, sayısal kolonlar log1p + RobustScaler) dosyalarıdır.
 
@@ -279,6 +289,51 @@ Modelleme aşamasına ait sonuçlar `reports/` klasörüne kaydedilmiştir.
 | `predictions/` | Model tahminlerini içeren Parquet dosyaları |
 | `xgboost_feature_importance.csv` | XGBoost özellik önemleri (gain) |
 
-Model tahminleri altı dosyada saklanmıştır: Perceptron ve XGBoost modellerinin A, B ve C senaryolarındaki tahminleri. Her dosyada `y_true`, `p_0`, `p_1`, `p_2`, `y_pred` sütunları vardır. Sınıf kodları: 0 = NO, 1 = >30, 2 = <30.
+Model tahminleri dokuz dosyada saklanmıştır: Perceptron, XGBoost ve TabNet modellerinin A, B ve C senaryolarındaki tahminleri. Her dosyada `y_true`, `p_0`, `p_1`, `p_2`, `y_pred` sütunları vardır. Sınıf kodları: 0 = NO, 1 = >30, 2 = <30.
 
 XGBoost özellik önemi (gain) tek kolon bazında en yüksek `number_inpatient` için çıkmıştır (0.041). Nominal kolonlar one-hot kodlandığı için önem kategori sütunlarına dağılmıştır; değişken bazında toplandığında `discharge_disposition_id`, `payer_code` ve `admission_source_id` öne çıkmaktadır (çok kategorili değişkenlerin toplamı sütun sayısı nedeniyle şişebilir).
+
+## Student 3
+
+## 10. TabNet ve Model Karşılaştırması
+
+TabNet `5_tabnet.ipynb`, karşılaştırma grafikleri `6_comparison_plots.ipynb` notebook'unda. `tabnet_data.py` veriyi hazırlıyor, `tabnet_search.py` ayar aramasını yapıyor.
+
+### 10.1. TabNet
+
+Notebook 4 ile aynı `X_train_sc` / `X_test_sc` dosyaları kullanıldı. One-hot kolonlar tekrar tek kolonda toplandı (104 kolon yerine 30 özellik), çünkü TabNet kategorik kolonları kendi embedding katmanıyla işliyor.
+
+Ayarlar Optuna ile 20 denemede seçildi. Eğitim verisinin altıda biri doğrulama için ayrıldı, aynı hasta iki tarafta birden yok. Seçilen ayarlar B ve C senaryolarında da kullanıldı.
+
+| Parametre | Değer |
+|---|---:|
+| n_d = n_a | 8 |
+| n_steps | 3 |
+| gamma | 1.5 |
+| learning rate | 0.02 |
+| sınıf ağırlığı üssü | 0.75 |
+| epoch | 50 |
+
+### 10.2. Sonuçlar
+
+| Model | Senaryo | Macro-F1 | Weighted-F1 | ROC-AUC | PR-AUC (<30) | F1 (<30) |
+|---|---|---:|---:|---:|---:|---:|
+| TabNet | A | 0.444 | 0.530 | 0.649 | 0.204 | 0.230 |
+| TabNet | B | 0.415 | 0.502 | 0.624 | 0.165 | 0.224 |
+| TabNet | C | 0.430 | 0.526 | 0.642 | 0.170 | 0.192 |
+
+- En iyi model XGBoost (Macro-F1 0.456). TabNet 0.444 ve Perceptron 0.440 ile birbirine çok yakın.
+- Erken yatışların (<30) XGBoost %34'ünü, TabNet %23'ünü, Perceptron %19'unu yakalıyor.
+- Sentetik veri eklemek TabNet'te de sonucu iyileştirmedi.
+
+### 10.3. Grafikler
+
+| Dosya (`reports/figures/`) | İçerik |
+|---|---|
+| `roc_pr_curves.png` | Üç modelin ROC ve Precision-Recall eğrileri |
+| `confusion_matrix_grid.png` | Üç modelin confusion matrix'leri |
+| `confusion_matrix_all.png` | Aynısı, üç senaryo için |
+| `tabnet_mask_xgboost_importance.png` | TabNet maskeleri ve XGBoost özellik önemleri |
+| `tabnet_masks.png` | İlk 50 test satırının maskeleri |
+| `tabnet_loss_curves.png` | TabNet eğitim eğrileri |
+| `model_comparison.png` | Senaryolara göre model karşılaştırması |

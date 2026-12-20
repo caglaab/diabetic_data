@@ -19,3 +19,10 @@ data/processed/*
 
 models/*.joblib
 *.parquet
+
+# Notebook 5 ve 6 için gereken dosyalar
+!data/processed/diabetes_cleaned.csv
+!data/processed/X_train_raw.parquet
+!data/processed/*_sc.parquet
+!data/processed/*_enc.parquet
+!reports/predictions/*.parquet

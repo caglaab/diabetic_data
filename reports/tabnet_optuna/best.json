@@ -1,0 +1,13 @@
+{
+  "trial": 0,
+  "params": {
+    "width": 8,
+    "steps": 3,
+    "gamma": 1.5,
+    "lr": 0.02,
+    "alpha": 0.75
+  },
+  "valid_macro_f1": 0.4656167765770444,
+  "epochs": 50,
+  "recall_30": 0.2007042253521127
+}
